@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>授業タイマー｜森ノ木</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/style.css">
+  <style>
+    body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+    .bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 20px;
+    }
+    .bar a { text-decoration: none; color: var(--ink-soft); font-size: 14px; }
+    .stage {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 26px;
+      padding: 10px 16px 30px;
+      transition: background .3s;
+    }
+    .label { color: var(--ink-soft); letter-spacing: .1em; font-size: 15px; min-height: 1.5em; }
+    .time {
+      font-size: clamp(90px, 26vw, 300px);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: .02em;
+      user-select: none;
+    }
+    .progress {
+      width: min(640px, 90%);
+      height: 8px; border-radius: 99px;
+      background: var(--line); overflow: hidden;
+    }
+    .progress > div { height: 100%; width: 100%; background: var(--accent); transition: width .25s linear, background .3s; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    button {
+      font: inherit;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 17px;
+      cursor: pointer;
+      min-width: 64px;
+      touch-action: manipulation;
+    }
+    button:active { transform: scale(.97); }
+    button.main {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      font-size: 22px; padding: 14px 40px; min-width: 160px;
+    }
+    button.preset.on { border-color: var(--accent); color: var(--accent); }
+
+    /* 残り1分を切ったら */
+    .warn .progress > div { background: var(--c-kobo); }
+    .warn .time { color: var(--c-kobo); }
+    /* 終了 */
+    .done .stage { animation: flash 1s ease-in-out 4; }
+    .done .time { color: var(--c-kobo); }
+    @keyframes flash { 50% { background: var(--c-kobo-soft); } }
+
+    /* 全画面・動作中はボタンを控えめに */
+    .running .row.presets, .running .row.adjust { opacity: .25; }
+  </style>
+</head>
+<body data-room="dougu">
+  <div class="bar">
+    <a href="/dougu/">← 道具箱にもどる</a>
+    <button id="fs" title="全画面">⛶ 全画面</button>
+  </div>
+
+  <main class="stage">
+    <div class="label" id="label">時間をえらんでスタート</div>
+    <div class="time" id="time">05:00</div>
+    <div class="progress"><div id="prog"></div></div>
+
+    <div class="row">
+      <button class="main" id="start">スタート</button>
+      <button id="reset">リセット</button>
+    </div>
+
+    <div class="row presets" id="presets">
+      <!-- data-min を変えるとプリセットを変えられます -->
+      <button class="preset" data-min="1">1分</button>
+      <button class="preset" data-min="3">3分</button>
+      <button class="preset" data-min="5">5分</button>
+      <button class="preset" data-min="10">10分</button>
+      <button class="preset" data-min="15">15分</button>
+      <button class="preset" data-min="20">20分</button>
+      <button class="preset" data-min="40">40分</button>
+    </div>
+
+    <div class="row adjust">
+      <button data-add="-60">−1分</button>
+      <button data-add="-10">−10秒</button>
+      <button data-add="10">＋10秒</button>
+      <button data-add="60">＋1分</button>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let total = 300;        // 設定した秒数
+    let remain = 300;       // 残り秒数
+    let endAt = null;       // 動作中の終了時刻(ms)
+    let tick = null;
+    let wakeLock = null;
+
+    // 前回の設定を覚えておく（使えない環境では何もしない）
+    try {
+      const saved = parseInt(localStorage.getItem("morinoki-timer-sec"), 10);
+      if (saved > 0) { total = remain = saved; }
+    } catch (e) {}
+
+    function fmt(sec) {
+      sec = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    function render() {
+      $("time").textContent = fmt(remain);
+      $("prog").style.width = (total > 0 ? (remain / total) * 100 : 0) + "%";
+      document.body.classList.toggle("warn", remain > 0 && remain <= 60 && endAt !== null);
+      document.querySelectorAll(".preset").forEach(b =>
+        b.classList.toggle("on", Number(b.dataset.min) * 60 === total));
+      document.title = (endAt ? fmt(remain) + "｜" : "") + "授業タイマー｜森ノ木";
+    }
+
+    function setTotal(sec) {
+      if (endAt) return;                // 動作中は変えない
+      total = remain = Math.max(10, Math.min(sec, 99 * 60 + 59));
+      document.body.classList.remove("done");
+      $("label").textContent = "時間をえらんでスタート";
+      try { localStorage.setItem("morinoki-timer-sec", total); } catch (e) {}
+      render();
+    }
+
+    async function keepAwake(on) {
+      try {
+        if (on && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+        if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+      } catch (e) {}
+    }
+
+    function start() {
+      if (remain <= 0) setTotal(total);
+      endAt = Date.now() + remain * 1000;
+      document.body.classList.add("running");
+      document.body.classList.remove("done");
+      $("start").textContent = "一時停止";
+      $("label").textContent = "のこり";
+      unlockAudio();
+      keepAwake(true);
+      tick = setInterval(update, 200);
+      update();
+    }
+
+    function pause() {
+      clearInterval(tick);
+      remain = Math.max(0, (endAt - Date.now()) / 1000);
+      endAt = null;
+      document.body.classList.remove("running");
+      $("start").textContent = "再開";
+      $("label").textContent = "一時停止中";
+      keepAwake(false);
+      render();
+    }
+
+    function update() {
+      remain = (endAt - Date.now()) / 1000;
+      if (remain <= 0) { finish(); return; }
+      render();
+    }
+
+    function finish() {
+      clearInterval(tick);
+      remain = 0; endAt = null;
+      document.body.classList.remove("running", "warn");
+      document.body.classList.add("done");
+      $("start").textContent = "もう一度";
+      $("label").textContent = "時間です";
+      keepAwake(false);
+      render();
+      beep();
+    }
+
+    function reset() {
+      clearInterval(tick);
+      endAt = null;
+      document.body.classList.remove("running", "done");
+      $("start").textContent = "スタート";
+      $("label").textContent = "時間をえらんでスタート";
+      remain = total;
+      keepAwake(false);
+      render();
+    }
+
+    // --- 終了音（音声ファイルなしで鳴らす） ---
+    let ctx = null;
+    function unlockAudio() {
+      try {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === "suspended") ctx.resume();
+      } catch (e) {}
+    }
+    function beep() {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [0, 0.35, 0.7, 1.4, 1.75, 2.1].forEach(t => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, now + t);
+        g.gain.exponentialRampToValueAtTime(0.4, now + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.25);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + t); o.stop(now + t + 0.3);
+      });
+    }
+
+    // --- ボタン ---
+    $("start").onclick = () => (endAt ? pause() : start());
+    $("reset").onclick = reset;
+    document.querySelectorAll(".preset").forEach(b =>
+      b.onclick = () => setTotal(Number(b.dataset.min) * 60));
+    document.querySelectorAll("[data-add]").forEach(b =>
+      b.onclick = () => setTotal(total + Number(b.dataset.add)));
+
+    $("fs").onclick = () => {
+      const d = document.documentElement;
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+        } else {
+          (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        }
+      } catch (e) {}
+    };
+
+    // スペースキーでスタート/一時停止（PC用）
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); $("start").click(); }
+    });
+
+    // 画面を戻ったときにスリープ防止をかけ直す
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && endAt) keepAwake(true);
+    });
+
+    render();
+  </script>
+</body>
+</html>

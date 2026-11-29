@@ -1,0 +1,242 @@
+/* =========================================================
+   森ノ木 共通スタイル
+   ・デザインは全ページ共通
+   ・色だけ <body data-room="..."> で部屋ごとに切りかわる
+   （会社サイトなら data-room="academy" / "itsuki" / "tsukushi" のイメージ）
+   ========================================================= */
+
+:root {
+  --bg: #f5f1ea;
+  --paper: #fffdf9;
+  --ink: #2d2924;
+  --ink-soft: #6e655b;
+  --line: #e4dbcd;
+  --radius: 16px;
+  --font: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+
+  /* 入口（森ノ木）の色 */
+  --accent: #8a6a4a;
+  --accent-soft: #efe5d9;
+  --accent-ink: #ffffff;
+
+  /* 3つの部屋の色（入口のカードやお知らせのラベルでも使う） */
+  --c-dougu: #3f7a4e;   --c-dougu-soft: #e2eee3;
+  --c-ankicho: #2f6fa8; --c-ankicho-soft: #e0ebf6;
+  --c-kobo: #d9792b;    --c-kobo-soft: #fbe9d9;
+}
+
+/* ---- 部屋ごとの色の切りかえ：ここだけ書きかえれば色が変わる ---- */
+body[data-room="dougu"]   { --accent: var(--c-dougu);   --accent-soft: var(--c-dougu-soft); }
+body[data-room="ankicho"] { --accent: var(--c-ankicho); --accent-soft: var(--c-ankicho-soft); }
+body[data-room="kobo"]    { --accent: var(--c-kobo);    --accent-soft: var(--c-kobo-soft); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.8;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: inherit; }
+img { max-width: 100%; }
+
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------------- ヘッダー（site.js が差し込む） ---------------- */
+.site-header {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.site-header .wrap {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px; gap: 12px;
+}
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none; font-weight: 700; letter-spacing: .08em;
+  white-space: nowrap;
+}
+.brand img { width: 28px; height: 28px; }
+
+.nav { display: flex; gap: 4px; }
+.nav a {
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.nav a .dot { width: 8px; height: 8px; border-radius: 50%; }
+.nav a:hover { background: var(--paper); color: var(--ink); }
+.nav a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.nav a[aria-current="page"] .dot { background: #fff !important; }
+
+.menu-btn {
+  display: none;
+  font: inherit; font-size: 14px;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 6px 12px;
+}
+
+/* スマホ：メニューをたたむ */
+@media (max-width: 640px) {
+  .menu-btn { display: block; }
+  .nav {
+    display: none;
+    position: absolute; top: 60px; left: 0; right: 0;
+    flex-direction: column; gap: 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 12px 12px;
+  }
+  .nav.open { display: flex; }
+  .nav a { padding: 12px 14px; font-size: 16px; border-radius: 12px; }
+}
+
+/* ---------------- ページ上部 ---------------- */
+.hero { padding: 56px 0 24px; }
+.hero .eyebrow {
+  display: inline-block;
+  font-size: 13px; letter-spacing: .15em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 12px; border-radius: 99px;
+}
+.hero h1 {
+  margin: 12px 0 6px;
+  font-size: clamp(30px, 6vw, 46px);
+  letter-spacing: .06em; line-height: 1.3;
+}
+.hero p { margin: 0; color: var(--ink-soft); max-width: 36em; }
+
+/* 部屋のページはヘッダーの下に部屋の色の帯 */
+body[data-room] .site-header { border-bottom: 4px solid var(--accent); }
+
+/* ---------------- セクション ---------------- */
+section { margin: 40px 0; }
+section > h2 {
+  font-size: 15px; letter-spacing: .12em;
+  color: var(--ink-soft);
+  margin: 0 0 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+section > h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* ---------------- カード ---------------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+.card {
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-decoration: none;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+a.card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 6px 18px rgba(0,0,0,.05); }
+.card h3 { margin: 8px 0 4px; font-size: 18px; }
+.card p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.card .label {
+  display: inline-block; font-size: 12px;
+  padding: 1px 10px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.card.soon { opacity: .55; }
+.card .soon-label { display: block; margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+
+/* 入口の「部屋」カード：部屋の色で塗る */
+.room-card {
+  --c: var(--accent); --cs: var(--accent-soft);
+  position: relative; overflow: hidden;
+  padding: 24px 22px 22px;
+}
+.room-card::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--c);
+}
+.room-card .icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 26px;
+  background: var(--cs);
+}
+.room-card .go { display: inline-block; margin-top: 12px; font-size: 14px; color: var(--c); font-weight: 700; }
+.room-card:hover { border-color: var(--c) !important; }
+.room-card[data-c="dougu"]   { --c: var(--c-dougu);   --cs: var(--c-dougu-soft); }
+.room-card[data-c="ankicho"] { --c: var(--c-ankicho); --cs: var(--c-ankicho-soft); }
+.room-card[data-c="kobo"]    { --c: var(--c-kobo);    --cs: var(--c-kobo-soft); }
+
+/* ---------------- 読みもの（教材工房） ---------------- */
+.article {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px 24px 20px;
+  margin-bottom: 16px;
+}
+.article h3 { margin: 6px 0 8px; font-size: 20px; }
+.pill {
+  display: inline-block; font-size: 12px;
+  padding: 1px 10px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.article p { margin: 0 0 10px; }
+.article .steps {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; padding: 0; list-style: none;
+}
+.article .steps li {
+  background: var(--accent-soft); color: var(--accent);
+  padding: 4px 12px; border-radius: 10px; font-size: 14px; font-weight: 700;
+}
+.article .steps li + li::before { content: "→ "; opacity: .6; }
+.draft-note {
+  font-size: 13px; color: var(--ink-soft);
+  border: 1px dashed var(--line); border-radius: 12px;
+  padding: 10px 14px; margin: 0 0 20px;
+}
+
+/* ---------------- お知らせ ---------------- */
+.news {
+  list-style: none; margin: 0; padding: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.news li {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.news li:first-child { border-top: 0; }
+.news time { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 14px; }
+.news .tag {
+  font-size: 12px; padding: 0 10px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.news .tag[data-c="dougu"]   { background: var(--c-dougu-soft);   color: var(--c-dougu); }
+.news .tag[data-c="ankicho"] { background: var(--c-ankicho-soft); color: var(--c-ankicho); }
+.news .tag[data-c="kobo"]    { background: var(--c-kobo-soft);    color: var(--c-kobo); }
+.news .text { flex-basis: 100%; }
+@media (min-width: 641px) { .news .text { flex-basis: auto; flex: 1; } }
+.news .empty { color: var(--ink-soft); }
+
+/* ---------------- フッター ---------------- */
+.site-footer {
+  margin-top: 64px;
+  border-top: 1px solid var(--line);
+  padding: 28px 0 48px;
+  color: var(--ink-soft); font-size: 13px;
+}
+.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.site-footer a { text-decoration: none; }
+.site-footer nav { display: flex; gap: 16px; }
